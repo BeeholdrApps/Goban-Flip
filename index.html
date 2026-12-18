@@ -1,0 +1,160 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Goban Flip</title>
+  <script>
+    // Sets the theme before anything is drawn, so a dark screen never flashes light. The rest is in screens.js
+    try {
+      const key = new URLSearchParams(location.search).has('test') ? 'goban-flip-test' : 'goban-flip';
+      const { theme } = JSON.parse(localStorage.getItem(key)) || {};
+      document.documentElement.dataset.theme = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    } catch { /* light */ }
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-now="title">
+  <canvas id="board" tabindex="0" aria-label="The board. Click a crossing to place a stone, or use the arrow keys and Enter."></canvas>
+
+  <!-- On every screen. The parts with a data-scene only show on those screens -->
+  <header id="bar">
+    <div id="where" data-scene="game howto" hidden>
+      <button id="menuButton" class="icon" aria-label="Menu" title="Menu (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="dark" cx="8.5" cy="12" r="6"/><circle class="pale" cx="15.5" cy="12" r="6"/></svg>
+      </button>
+      <div>
+        <h1 id="heading"></h1>
+        <p id="subheading"></p>
+      </div>
+    </div>
+    <div class="tools">
+      <button id="undo" class="icon" data-scene="game howto" aria-label="Undo" title="Undo (Z)" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-4"/></svg>
+      </button>
+      <button id="restart" class="icon" data-scene="game howto" aria-label="Restart" title="Restart (R)" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.3-5.2M5 4v4.5h4.5"/></svg>
+      </button>
+      <button id="sound" class="icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+      <button id="theme" class="icon" role="switch" aria-label="Dark mode">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g><path class="moon" d="M14 3.5a8.5 8.5 0 1 0 6.5 13A7 7 0 0 1 14 3.5z"/></svg>
+      </button>
+      <button id="settingsButton" class="icon" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="titleScreen" data-scene="title">
+    <!-- The O of GOBAN is a stone, and it turns over by itself -->
+    <h1 id="name" aria-label="Goban Flip">
+      <span class="word" aria-hidden="true">G<i class="coin"><b class="face front"></b><b class="face back"></b></i>BAN</span>
+      <span class="word second" aria-hidden="true">FLIP</span>
+    </h1>
+    <p id="tagline">Place every stone. Leave the board one color.</p>
+    <!-- Four stones on a line of the board -->
+    <nav class="menu">
+      <button id="play" class="main" disabled>
+        <i><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M8.5 5.5v13L19 12z"/></svg></i>
+        <span id="playLabel">Play</span>
+      </button>
+      <button id="toPuzzles" disabled>
+        <i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="7" r="2.6"/><circle cx="7" cy="17" r="2.6"/><circle cx="17" cy="17" r="2.6"/></svg></i>
+        <span>Puzzles</span>
+      </button>
+      <button id="toHowTo" disabled>
+        <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8.5a3.6 3.6 0 1 1 5.2 3.2c-1.2.6-1.7 1.4-1.7 2.8M12 18.3v.2"/></svg></i>
+        <span>How to play</span>
+      </button>
+      <button id="toSettings" disabled>
+        <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></i>
+        <span>Settings</span>
+      </button>
+    </nav>
+    <p id="broken" role="alert" hidden>The game couldn’t start. It needs a browser with WebGL 2, and all the files in its folder.</p>
+  </main>
+
+  <main id="puzzlesScreen" data-scene="puzzles" hidden>
+    <div class="sheet">
+      <div class="top">
+        <h1>Puzzles</h1>
+        <p id="progress"></p>
+      </div>
+      <div id="rules" role="group" aria-label="Rule"></div>
+      <p id="ruleText"></p>
+      <div id="supplies" role="group" aria-label="Stones come from"></div>
+      <!-- Eight stones on a little board -->
+      <div id="tray"></div>
+      <p id="legend"><span><i class="stone b"></i>Not solved</span><span><i class="stone w"></i>Solved</span><span><i class="stone w clean"></i>Solved without undo</span></p>
+      <div class="buttons">
+        <button id="puzzlesBack" class="btn main">Back</button>
+        <button id="copyResults" class="btn">Copy my results</button>
+      </div>
+    </div>
+  </main>
+
+  <aside id="howTo" data-scene="howto" hidden>
+    <p id="goal">Place every stone you are given, so that every stone on the board ends up one color. That color is always your last stone’s, because nothing can change it afterwards.</p>
+    <ol id="lessons"></ol>
+    <div class="buttons">
+      <button id="howToPlay" class="btn main">Start playing</button>
+      <button id="howToBack" class="btn">Back</button>
+    </div>
+  </aside>
+
+  <!-- Above the practice board: which play mode to learn -->
+  <section id="howMode" data-scene="howto" hidden>
+    <div id="howRules" role="group" aria-label="Play mode"></div>
+    <ul id="ruleCards"></ul>
+  </section>
+
+  <!-- The stones in your hand, while you play or practice -->
+  <aside id="hand" data-scene="game howto" hidden>
+    <ol id="queue"></ol>
+    <p id="status" role="status"></p>
+  </aside>
+  <p id="keys" data-scene="game" hidden><kbd>click</kbd> or <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> <kbd>Enter</kbd> place &middot; <kbd>Z</kbd> undo &middot; <kbd>R</kbd> restart &middot; <kbd>Esc</kbd> menu</p>
+
+  <section id="done" role="status" hidden>
+    <h2>Solved!</h2>
+    <p id="doneAbout"></p>
+    <dl>
+      <div><dt>Stones placed</dt><dd id="placed"></dd></div>
+      <div><dt>Undos used</dt><dd id="undoCount"></dd></div>
+      <div id="setBox"><dt>This set</dt><dd id="setCount"></dd></div>
+    </dl>
+    <p id="remark"></p>
+    <div class="buttons">
+      <button id="next" class="btn main">Next level</button>
+      <button id="again" class="btn">Play again</button>
+      <button id="donePuzzles" class="btn">Puzzles</button>
+    </div>
+  </section>
+
+  <dialog id="settings" aria-labelledby="settingsName">
+    <div class="inside">
+      <h2 id="settingsName">Settings</h2>
+      <div id="options"></div>
+      <div class="buttons">
+        <button id="closeSettings" class="btn main">Done</button>
+        <button id="erase" class="btn">Erase all my results</button>
+      </div>
+    </div>
+  </dialog>
+
+  <p id="cursorInfo" class="sr" aria-live="polite"></p>
+
+  <!-- Plain scripts (not modules) and nothing from the internet, so the game runs by double-clicking index.html, offline -->
+  <script src="vendor/three.js"></script>
+  <script src="store.js"></script>
+  <script src="rules.js"></script>
+  <script src="levels.js"></script>
+  <script src="levels13.js"></script>
+  <script src="sound.js"></script>
+  <script src="view.js"></script>
+  <script src="game.js"></script>
+  <script src="screens.js"></script>
+</body>
+</html>

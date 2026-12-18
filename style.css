@@ -1,0 +1,268 @@
+﻿/* Goban Flip's own look: washi paper with the faint lines of a goban, ink, and one vermillion seal.
+   Buttons are stones. Black slate and cream shell are the two colors, and the wood is only the board. */
+:root {
+  color-scheme: light;
+  --seal: #b5402b;
+  --slate: #1c1d1f;
+  --shell: #ece4d0;
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --bg: #efe7d4;
+  --paper: #f8f2e4;
+  --ink: #26221c;
+  --quiet: #6d655a;
+  --line: #cdbf9f;
+  --grid: rgba(80, 60, 25, .075);
+  --wood: #dcb872;
+  --wood-line: rgba(30, 20, 8, .6);
+  --track: #e2d8c0;
+  --on-stone: #f3ecdc;
+  --bar: 64px;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --seal: #dd6a50;
+  --bg: #1a1815;
+  --paper: #27231f;
+  --ink: #efe8da;
+  --quiet: #a99f8f;
+  --line: #433c32;
+  --grid: rgba(255, 238, 205, .05);
+  --wood: #8b6a3e;
+  --wood-line: rgba(10, 6, 2, .65);
+  --track: #34302a;
+  --on-stone: #26221c;
+}
+
+* { box-sizing: border-box; margin: 0; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  overflow: hidden;
+  color: var(--ink);
+  font: 15px/1.45 var(--sans);
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 46px 46px;
+  background-position: center;
+}
+/* The grid fades out behind the board */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, var(--bg) 0, transparent 62%); }
+h1, h2 { font-family: var(--serif); font-weight: 700; line-height: 1.1; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+kbd { font: 12px var(--sans); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--paper); }
+
+/* A screen comes in the way a stone lands: dropping a little and settling */
+@keyframes land { from { opacity: 0; transform: translateY(-14px) scale(1.03); } to { opacity: 1; transform: none; } }
+#titleScreen > *, .sheet, #howTo, #done, dialog[open] { animation: land .35s ease-out backwards; }
+
+/* ---- Where the board sits on each screen ---- */
+#board { position: fixed; display: block; left: 0; top: var(--bar); width: 100%; height: calc(100% - var(--bar)); outline: none; touch-action: manipulation; }
+body { --name-h: 222px; --menu-h: 184px; }
+[data-now=title] #board { top: var(--name-h); height: calc(100% - var(--name-h) - var(--menu-h)); min-height: 120px; }
+[data-now=puzzles] #board { visibility: hidden; }
+[data-now=game] #board { height: calc(100% - var(--bar) - 100px); }
+[data-now=howto] #board { left: 372px; width: calc(100% - 372px); }
+.finished[data-now=game] #board, .finished[data-now=howto] #board { height: calc(100% - var(--bar) - 232px); }
+
+/* ---- Stones ---- */
+.stone { display: inline-block; flex: none; border-radius: 50%; }
+.stone.b { color: var(--on-stone-b, #f3ecdc); background: radial-gradient(circle at 36% 27%, #646568 0, #2d2e31 38%, #131416 100%); box-shadow: 0 2px 4px #0006, inset 0 -3px 4px #0007; }
+.stone.w { color: #26221c; background: radial-gradient(circle at 36% 27%, #fdf9ee 0, #e1d8c1 55%, #b7ad96 100%); box-shadow: 0 2px 4px #0004, inset 0 -3px 4px #6a5f4a55; }
+
+/* ---- Buttons ---- */
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; opacity: .4; }
+:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; border-radius: 14px; }
+#board:focus-visible { outline-offset: -3px; border-radius: 0; outline-color: transparent; }
+
+/* The ordinary button is a shell pill, the main one is slate. In the dark they swap, so it is always the pale stone that stands out */
+.btn {
+  min-height: 44px; padding: 0 24px;
+  font-weight: 600; letter-spacing: .01em;
+  border-radius: 999px; border: 1px solid #0003;
+  color: #26221c;
+  background: radial-gradient(130% 160% at 30% 10%, #fdf9ee, #e3dac4 60%, #cfc4aa);
+  box-shadow: 0 3px 0 #0002, 0 6px 10px #0002, inset 0 1px 0 #fff9;
+  transition: transform .15s ease-out, box-shadow .15s ease-out;
+}
+.btn.main { color: #f3ecdc; border-color: #000; background: radial-gradient(130% 160% at 30% 10%, #55565a, #232426 55%, #121315); box-shadow: 0 3px 0 #0007, 0 6px 10px #0004, inset 0 1px 0 #fff3; }
+:root[data-theme=dark] .btn { background: radial-gradient(130% 160% at 30% 10%, #4a453c, #34302a 60%, #2b2823); color: var(--ink); border-color: #000a; box-shadow: 0 3px 0 #0007, 0 6px 10px #0004, inset 0 1px 0 #fff2; }
+:root[data-theme=dark] .btn.main { color: #26221c; border-color: #0003; background: radial-gradient(130% 160% at 30% 10%, #fdf9ee, #e3dac4 60%, #cfc4aa); box-shadow: 0 3px 0 #0006, 0 6px 10px #0004, inset 0 1px 0 #fff9; }
+.btn:hover:enabled { transform: translateY(-2px); }
+.btn:active:enabled { transform: translateY(2px); box-shadow: 0 1px 0 #0003; }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px 14px; }
+
+.icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; }
+.icon:hover:enabled { background: var(--track); }
+.icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#menuButton svg { width: 34px; height: 34px; }
+#menuButton .dark { fill: var(--slate); stroke: #000; stroke-width: 1; }
+#menuButton .pale { fill: var(--shell); stroke: #8b8068; stroke-width: 1; }
+.cross:not(.end), .muted .waves, .moon, [data-theme=dark] .sun { display: none; }
+.muted .cross:not(.end), [data-theme=dark] .moon { display: inline; }
+
+/* ---- The bar on top ---- */
+#bar { position: fixed; z-index: 1; left: 16px; right: 16px; top: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; user-select: none; }
+#bar button { pointer-events: auto; }
+#where { display: flex; align-items: center; gap: 10px; }
+#heading { font-size: 22px; white-space: nowrap; }
+#subheading { color: var(--quiet); font-size: 12.5px; white-space: nowrap; }
+.tools { display: flex; gap: 4px; margin-left: auto; }
+
+/* ---- Title ---- */
+#titleScreen { position: fixed; inset: 0; pointer-events: none; user-select: none; text-align: center; }
+#name { position: absolute; top: 58px; left: 0; right: 0; font-size: min(88px, 12.5vw); line-height: 1; letter-spacing: .09em; perspective: 800px; }
+#name .word { display: inline-block; white-space: nowrap; }
+#name .second { color: var(--seal); margin-left: .3em; }
+/* The O: a stone that turns over by itself, black and then shell */
+.coin { position: relative; display: inline-block; width: .74em; height: .74em; margin: 0 .05em 0 .02em; vertical-align: -.03em; transform-style: preserve-3d; animation: coin 7s ease-in-out infinite; }
+.coin .face { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; }
+.coin .front { background: radial-gradient(circle at 36% 27%, #646568 0, #2d2e31 38%, #131416 100%); box-shadow: 0 .04em .06em #0006; }
+.coin .back { background: radial-gradient(circle at 36% 27%, #fdf9ee 0, #e1d8c1 55%, #b7ad96 100%); box-shadow: 0 .04em .06em #0005; transform: rotateX(180deg); }
+@keyframes coin { 0%, 38% { transform: rotateX(0); } 50%, 88% { transform: rotateX(180deg); } 100% { transform: rotateX(360deg); } }
+#tagline { position: absolute; left: 12px; right: 12px; top: calc(var(--name-h) - 52px); color: var(--quiet); font: italic 17px var(--serif); }
+#broken { position: absolute; left: 16px; right: 16px; bottom: 40px; }
+
+.menu { position: absolute; bottom: 12px; left: 50%; translate: -50% 0; width: min(660px, 100% - 12px); height: 174px; display: flex; }
+/* A line of the board, with the stones sitting on it */
+.menu::before { content: ""; position: absolute; left: 4%; right: 4%; top: 43px; height: 2px; background: var(--wood-line); opacity: .55; }
+.menu button { position: relative; flex: 1 1 0; align-self: flex-start; pointer-events: auto; display: grid; justify-items: center; gap: 9px; }
+.menu i { width: 88px; height: 88px; display: grid; place-items: center; border-radius: 50%; color: #26221c; transition: transform .2s ease-out, box-shadow .2s ease-out;
+  background: radial-gradient(circle at 36% 27%, #fdf9ee 0, #e1d8c1 55%, #b7ad96 100%); box-shadow: 0 5px 8px #0004, inset 0 -4px 6px #6a5f4a55; }
+.menu .main i { color: #f3ecdc; background: radial-gradient(circle at 36% 27%, #646568 0, #2d2e31 38%, #131416 100%); box-shadow: 0 5px 8px #0006, inset 0 -4px 6px #0008; }
+.menu i svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.menu .solid { fill: currentColor; stroke: none; }
+.menu span { max-width: 132px; font: 700 16px/1.15 var(--serif); }
+.menu button:hover i { transform: translateY(-5px); box-shadow: 0 11px 14px #0004, inset 0 -4px 6px #6a5f4a55; }
+.menu .main:hover i { box-shadow: 0 11px 14px #0006, inset 0 -4px 6px #0008; }
+.menu button:active i { transform: translateY(1px) scale(.95); }
+
+/* ---- Puzzles ---- */
+#puzzlesScreen { position: fixed; inset: 56px 0 0; overflow: auto; padding: 8px 16px 24px; text-align: center; }
+.sheet { max-width: 760px; margin: auto; }
+.top h1 { font-size: 36px; }
+.top p { margin-top: 4px; color: var(--quiet); }
+#rules, #supplies { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 16px 0 0; }
+#supplies { margin-top: 12px; }
+.chip { --chip: var(--seal); position: relative; display: grid; gap: 1px; min-width: 128px; padding: 9px 16px 9px 20px; text-align: left; overflow: hidden;
+  border: 2px solid var(--line); border-radius: 14px; background: var(--paper); transition: transform .15s ease-out, border-color .15s; }
+.chip::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--chip); opacity: .55; }
+.chip strong { font: 700 15px var(--serif); }
+.chip span { font-size: 12.5px; color: var(--quiet); }
+.chip:hover { transform: translateY(-2px); }
+.chip[aria-pressed=true] { border-color: var(--chip); background: color-mix(in srgb, var(--chip) 13%, var(--paper)); }
+.chip[aria-pressed=true]::before { opacity: 1; }
+#ruleText { max-width: 520px; min-height: 44px; margin: 14px auto 0; color: var(--quiet); }
+
+/* Eight stones on a little board. The lines go through the middle of each stone */
+#tray { --cell: 96px; --pad: 18px; position: relative; display: grid; grid-template-columns: repeat(4, var(--cell)); width: fit-content; margin: 12px auto 12px; padding: var(--pad);
+  border-radius: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--wood) 88%, #fff), var(--wood)); box-shadow: 0 8px 0 color-mix(in srgb, var(--wood) 60%, #000), 0 14px 24px #0004, inset 0 1px 0 #fff6; }
+#tray::before { content: ""; position: absolute; left: calc(var(--pad) + var(--cell) / 2); top: calc(var(--pad) + var(--cell) / 2); width: calc(var(--cell) * 3); height: calc(var(--cell) * (var(--rows, 2) - 1));
+  background-image: linear-gradient(90deg, var(--wood-line) 1.5px, transparent 1.5px), linear-gradient(var(--wood-line) 1.5px, transparent 1.5px);
+  background-size: var(--cell) var(--cell); border-right: 1.5px solid var(--wood-line); border-bottom: 1.5px solid var(--wood-line); pointer-events: none; }
+.level { position: relative; width: 78px; height: 78px; justify-self: center; align-self: center; display: grid; place-content: center; gap: 0; text-align: center; transition: transform .15s ease-out; }
+.level strong { font: 700 26px/1 var(--serif); }
+.level span { font-size: 10.5px; opacity: .8; margin-top: 2px; }
+.level:hover { transform: translateY(-4px); }
+.level.started { outline: 3px solid var(--seal); outline-offset: 3px; }
+.stone.clean::after { content: ""; position: absolute; right: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--seal); box-shadow: 0 0 0 2px #fdf9ee; }
+#legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: 0 0 16px; color: var(--quiet); font-size: 13px; }
+#legend span { display: inline-flex; align-items: center; gap: 7px; }
+#legend .stone { position: relative; width: 20px; height: 20px; }
+#legend .stone.clean::after { width: 8px; height: 8px; right: -1px; top: -1px; box-shadow: none; }
+.sheet .buttons { justify-content: center; }
+
+/* ---- How to play ---- */
+#howTo { position: fixed; z-index: 1; left: 0; top: 62px; bottom: 0; width: 372px; overflow: auto; padding: 8px 18px 22px 18px; display: grid; align-content: start; gap: 14px; }
+#howTo h2 { font-size: 18px; margin-top: 6px; }
+#goal { color: var(--quiet); }
+#lessons { list-style: none; padding: 0; display: grid; gap: 8px; }
+#lessons li { display: grid; gap: 1px; padding: 8px 12px 9px 40px; position: relative; border-radius: 12px; border: 1px solid transparent; color: var(--quiet); }
+#lessons li::before { content: ""; position: absolute; left: 10px; top: 10px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); }
+#lessons strong { color: var(--ink); font-family: var(--serif); }
+#lessons i { font-style: normal; font-weight: 400; color: var(--quiet); }
+#lessons .now { background: var(--paper); border-color: var(--line); color: var(--ink); }
+#lessons .now::before { border-color: var(--seal); background: var(--slate); }
+#lessons .learned::before { border: 0; background: radial-gradient(circle at 36% 27%, #fdf9ee 0, #e1d8c1 55%, #b7ad96 100%); }
+#howMode { position: fixed; z-index: 1; left: 372px; right: 0; top: 66px; height: 170px; display: grid; align-content: start; gap: 10px; padding: 0 12px; animation: land .35s ease-out backwards; }
+[data-now=howto] #board { top: calc(var(--bar) + 174px); height: calc(100% - var(--bar) - 174px - 80px); }
+.finished[data-now=howto] #board { height: calc(100% - var(--bar) - 174px - 232px); }
+#howRules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#howRules .chip { min-width: 0; padding: 7px 8px 7px 14px; }
+#howRules .chip strong { font-size: 13.5px; line-height: 1.15; text-align: center; }
+#howRules .chip { align-content: center; min-height: 44px; }
+@media (max-width: 1320px) { #howRules .chip strong { max-width: 5.5em; margin: 0 auto; } }
+#howRules .chip span:empty { display: none; }
+#ruleCards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+#ruleCards li { grid-template-columns: 1fr auto; align-items: center; }
+#ruleCards .pictures svg { width: 84px; height: 84px; }
+#ruleCards li { --chip: var(--seal); display: grid; gap: 8px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); border-left: 6px solid var(--chip); }
+#ruleCards strong { display: block; font: 700 15px var(--serif); }
+#ruleCards span { font-size: 13px; color: var(--quiet); }
+.pictures { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pictures b { font-size: 22px; color: var(--quiet); }
+.pictures svg { width: 112px; height: 112px; flex: none; border-radius: 8px; background: var(--wood); }
+.pictures .grid { stroke: var(--wood-line); stroke-width: 1; }
+.pictures .piece.b { fill: #202124; stroke: #000; }
+.pictures .piece.w { fill: #ece4d0; stroke: #8b8068; }
+.pictures .ghost { fill: none; stroke: var(--seal); stroke-width: 1.8; stroke-dasharray: 3 2.4; }
+.pictures .changed { fill: none; stroke: var(--seal); stroke-width: 2; }
+#howTo .buttons { margin-top: 4px; }
+
+/* ---- The stones in your hand ---- */
+#hand { position: fixed; z-index: 1; left: 50%; translate: -50% 0; bottom: 38px; display: flex; align-items: center; gap: 18px; width: max-content; max-width: 94vw; padding: 7px 20px 7px 16px; border-radius: 999px; background: color-mix(in srgb, var(--paper) 92%, transparent); border: 1px solid var(--line); box-shadow: 0 6px 18px #0002; }
+[data-now=howto] #hand { bottom: 16px; }
+.finished #hand { display: none; }
+#queue { list-style: none; padding: 0; margin: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; }
+#queue li.stone { width: 28px; height: 28px; }
+#queue li.stone:first-child { width: 36px; height: 36px; outline: 3px solid var(--seal); outline-offset: 3px; margin-right: 4px; }
+#queue li.hidden-stone { background: none; box-shadow: none; border: 2px dashed var(--line); }
+#queue.pool li { width: auto; height: auto; outline: 0; }
+#queue.pool button { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border: 2px solid var(--line); border-radius: 999px; background: var(--paper); font-weight: 600; }
+#queue.pool button[aria-pressed=true] { border-color: var(--seal); background: color-mix(in srgb, var(--seal) 14%, var(--paper)); }
+#queue.pool .stone { width: 28px; height: 28px; }#status { font-weight: 600; margin: 0; white-space: nowrap; }
+#keys { position: fixed; left: 16px; bottom: 10px; color: var(--quiet); font-size: 12.5px; user-select: none; }
+[data-now=game] #keys { left: 0; width: 100%; text-align: center; }
+.finished #keys { display: none; }
+
+/* ---- The result ---- */
+#done { position: fixed; z-index: 2; left: 50%; translate: -50% 0; bottom: 14px; width: min(620px, 94vw); padding: 16px 22px 18px; text-align: center; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 10px 30px #0003; }
+
+[data-now=howto] #done, [data-now=howto] #hand { left: calc(372px + (100% - 372px) / 2); }
+#done h2 { font-size: 28px; color: var(--seal); }
+#doneAbout { color: var(--quiet); font-size: 13px; margin-top: 2px; }
+#done dl { display: flex; justify-content: center; gap: 12px 34px; margin: 10px 0 6px; }
+#done dt { font-size: 12px; color: var(--quiet); }
+#done dd { font: 700 22px var(--serif); }
+#remark { min-height: 1.4em; margin-bottom: 8px; }
+#done .buttons { justify-content: center; }
+
+/* ---- Settings ---- */
+dialog { color: inherit; margin: auto; width: min(480px, 94vw); padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); box-shadow: 0 18px 50px #0005; }
+dialog::backdrop { background: #1a1510aa; }
+.inside { padding: 22px 24px 24px; display: grid; gap: 14px; }
+.inside h2 { font-size: 26px; }
+fieldset { border: 0; padding: 0; display: grid; gap: 6px; }
+legend { font-weight: 600; font-size: 13.5px; color: var(--quiet); margin-bottom: 6px; }
+.track { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); border-radius: 999px; background: var(--track); box-shadow: inset 0 2px 4px #0003; }
+.track label { position: relative; z-index: 1; display: grid; place-items: center; height: 44px; cursor: pointer; }
+.track input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.track span { font-weight: 600; font-size: 14px; transition: color .2s; }
+.track input:checked + span { color: var(--on-stone); }
+.track input:focus-visible + span { text-decoration: underline; }
+/* The stone that slides to the choice */
+.track b { position: absolute; top: 3px; bottom: 3px; left: calc(3px + var(--at) * (100% - 6px) / var(--n)); width: calc((100% - 6px) / var(--n)); border-radius: 999px; background: radial-gradient(130% 160% at 30% 10%, #55565a, #232426 55%, #121315); box-shadow: 0 2px 4px #0005, inset 0 1px 0 #fff3; transition: left .25s cubic-bezier(.3, 1.4, .5, 1); }
+:root[data-theme=dark] .track b { background: radial-gradient(130% 160% at 30% 10%, #fdf9ee, #e3dac4 60%, #cfc4aa); }
+#erase.sure { color: #fff; background: var(--seal); border-color: transparent; }
+
+@media (max-width: 900px) {
+  #hand { flex-wrap: wrap; justify-content: center; border-radius: 22px; }
+  [data-now=howto] #board { left: 0; width: 100%; top: auto; height: calc(40% - 56px); bottom: 56px; }
+  #howMode { left: 0; right: 0; }
+  #howTo { width: 100%; top: 238px; bottom: 40%; }
+  [data-now=howto] #done, [data-now=howto] #hand { left: 50%; }
+  .menu i { width: 72px; height: 72px; }
+  #tray { --cell: 80px; }
+  .level { width: 66px; height: 66px; }
+}

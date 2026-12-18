@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Goban Flip level finder</title>
+  <style>body { font: 15px "Segoe UI", sans-serif; margin: 24px; } input { width: 5em; } pre { background: #eee; padding: 12px; }</style>
+</head>
+<body>
+  <h1>Level finder</h1>
+  <p>
+    Stones in the queue <input id="turns" type="number" value="3" min="1" max="5">
+    Starting stones <input id="stones" type="number" value="6" min="2" max="20">
+    For <select id="mode"><option value="queue">a queue</option><option value="pool">a pool</option></select>
+    <button id="find">Find</button>
+  </p>
+  <p>Copy the result into <code>levels.js</code>. 4 or more stones in the queue can take a while.</p>
+  <pre id="out"></pre>
+  <script src="../rules.js"></script>
+  <script src="solver.js"></script>
+  <script>
+    document.getElementById('find').onclick = () => {
+      const out = document.getElementById('out');
+      out.textContent = 'Searching…';
+      setTimeout(() => {
+        const turns = +document.getElementById('turns').value;
+        const pool = document.getElementById('mode').value === 'pool';
+        const level = findLevel(turns, +document.getElementById('stones').value, turns > 3 ? 20 : 200, Math.random, pool);
+        out.textContent = level
+          ? `  { queue: '${level.queue}', stones: [\n${level.stones.map(r => `    '${r}',`).join('\n')}\n  ] },\n\n// ${level.solutions} solution(s)`
+          : 'Nothing found. Try fewer starting stones.';
+      }, 30);
+    };
+  </script>
+</body>
+</html>
